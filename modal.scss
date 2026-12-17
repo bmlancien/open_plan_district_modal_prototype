@@ -18,7 +18,6 @@ $qm-border-light: #e3e9ee;
 $qm-line: #edf1f4;
 $qm-bg-soft: #f6f8fa;
 $qm-tag-bg: #e3e9ee;
-$qm-head-soft: #e8f0f5;
 $qm-white: #fff;
 $qm-ok: #1e6b47;
 $qm-ok-bg: #f1f8f4;
@@ -32,14 +31,6 @@ $qm-warn-bg: #fdf1e2;
 $qm-first-col: 200px;
 $qm-sum-col: 130px;
 $qm-cell: 120px;
-
-.qm-chevron {
-  transition: transform 0.15s;
-}
-
-[aria-expanded="true"] > .qm-chevron {
-  transform: rotate(90deg);
-}
 
 .qm-dot {
   flex-shrink: 0;
@@ -287,21 +278,6 @@ select.qm-input {
   cursor: pointer;
 }
 
-.qm-link-btn {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: $qm-primary;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .qm-note {
   color: $qm-muted;
   font-size: 14px;
@@ -316,10 +292,6 @@ select.qm-input {
   }
 }
 
-.qm-muted {
-  color: $qm-muted;
-}
-
 .qm-label {
   display: flex;
   align-items: center;
@@ -332,12 +304,6 @@ select.qm-input {
 .qm-help {
   display: flex;
   color: $qm-muted;
-}
-
-.qm-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
 }
 
 // ---------- tabs (stick to the top of the scrolling body) ----------
@@ -482,7 +448,7 @@ select.qm-input {
   }
 }
 
-// sections below the profiles (time series, central supply)
+// section below the profiles (time series)
 .qm-block {
   display: flex;
   flex-direction: column;
@@ -490,21 +456,6 @@ select.qm-input {
   margin-top: 36px;
   padding-top: 28px;
   border-top: 1px solid $qm-border-light;
-
-  &--supply {
-    gap: 14px;
-  }
-
-  &__head {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__title {
-    font-size: 16px;
-    font-weight: 900;
-  }
 }
 
 // select / upload / constant value
@@ -549,60 +500,6 @@ select.qm-input {
 
   b {
     color: $qm-primary;
-  }
-}
-
-.qm-gen {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  border-radius: 6px;
-  background: $qm-white;
-  overflow: hidden;
-}
-
-.qm-gen-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-
-  &__item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-  }
-}
-
-.qm-gen-table {
-  width: 100%;
-  border: 1px solid $qm-border;
-  border-radius: 8px;
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  font-size: 14px;
-
-  th,
-  td {
-    padding: 10px 12px;
-    text-align: right;
-  }
-
-  thead th {
-    border-bottom: 1px solid $qm-border;
-    background: $qm-head-soft;
-    color: $qm-text;
-  }
-
-  th:first-child {
-    width: 200px;
-    text-align: left;
-  }
-
-  tbody th,
-  td {
-    color: $qm-muted;
   }
 }
 
@@ -935,12 +832,6 @@ select.qm-input {
 
   .qm-btn--primary {
     padding: 0 20px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .qm-chevron {
-    transition: none;
   }
 }
 

@@ -1,12 +1,4 @@
 /* Compiled from modal.scss, so the page opens without a build step. */
-.qm-chevron {
-  transition: transform 0.15s;
-}
-
-[aria-expanded="true"] > .qm-chevron {
-  transform: rotate(90deg);
-}
-
 .qm-dot {
   flex-shrink: 0;
   width: 7px;
@@ -247,21 +239,6 @@ select.qm-input {
   cursor: pointer;
 }
 
-.qm-link-btn {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 4px;
-  border: 0;
-  background: transparent;
-  color: #1f5673;
-  font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
 .qm-note {
   color: #5a6b7b;
   font-size: 14px;
@@ -276,10 +253,6 @@ select.qm-input {
   font-weight: 700;
 }
 
-.qm-muted {
-  color: #5a6b7b;
-}
-
 .qm-label {
   display: flex;
   align-items: center;
@@ -292,12 +265,6 @@ select.qm-input {
 .qm-help {
   display: flex;
   color: #5a6b7b;
-}
-
-.qm-swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
 }
 
 .qm-tabs {
@@ -444,21 +411,6 @@ select.qm-input {
   border-top: 1px solid #e3e9ee;
 }
 
-.qm-block--supply {
-  gap: 14px;
-}
-
-.qm-block__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.qm-block__title {
-  font-size: 16px;
-  font-weight: 900;
-}
-
 .qm-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -501,60 +453,6 @@ select.qm-input {
 
 .qm-drop b {
   color: #1f5673;
-}
-
-.qm-gen {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  border-radius: 6px;
-  background: #fff;
-  overflow: hidden;
-}
-
-.qm-gen-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-}
-
-.qm-gen-legend__item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 14px;
-}
-
-.qm-gen-table {
-  width: 100%;
-  border: 1px solid #dbe3ea;
-  border-radius: 8px;
-  border-collapse: separate;
-  border-spacing: 0;
-  overflow: hidden;
-  font-size: 14px;
-}
-
-.qm-gen-table th,
-.qm-gen-table td {
-  padding: 10px 12px;
-  text-align: right;
-}
-
-.qm-gen-table thead th {
-  border-bottom: 1px solid #dbe3ea;
-  background: #e8f0f5;
-  color: #1b2b3a;
-}
-
-.qm-gen-table th:first-child {
-  width: 200px;
-  text-align: left;
-}
-
-.qm-gen-table tbody th,
-.qm-gen-table td {
-  color: #5a6b7b;
 }
 
 .qm-rates__intro {
@@ -875,12 +773,6 @@ select.qm-input {
 
 .qm-alert .qm-btn--primary {
   padding: 0 20px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-.qm-chevron {
-  transition: none;
-}
 }
 
 .qm-table--rotated {

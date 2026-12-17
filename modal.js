@@ -2,7 +2,7 @@
  * open_plan – modal "Wärmebedarf Quartier" (neighbourhood heat demand), as in the canvas design.
  * Plain JS, no build step, no libraries. Used by modal.html.
  *
- *   0. PLACEHOLDER DATA – MODAL_DATA: building groups, connections, rates, generation.
+ *   0. PLACEHOLDER DATA – MODAL_DATA: building groups, connections, rates.
  *   1. VIEW MODEL – QuartierLogic: sums per row/column, open rows, totals, texts
  *      (taken over from the canvas prototype).
  *   2. TEMPLATES – HTML of the node, the modal and the warning (BEM classes, see modal.scss).
@@ -34,13 +34,7 @@ var MODAL_DATA = (function () {
     suppliersMany: many,
     manySuppliers: true,     // prototype: start with 24 connections
     // Connection rates in %: key "<profile id>_<supplier id>". Each building group must reach 100 %.
-    rates: { "1_s1": "60", "1_s2": "30", "1_s3": "10", "2_s1": "90", "3_s1": "80", "3_s2": "20" },
-    // Generation of the heating network (central supply), read from the system: kWh/a per producer
-    generation: [
-      { name: "Fluss-Wärmepumpe", kwh: 600000, color: "#3a8cc7" },
-      { name: "Biomasse-BHKW", kwh: 150000, color: "#e08a2c" },
-      { name: "Industrielle Abwärme", kwh: 350000, color: "#4c8c4a" }
-    ]
+    rates: { "1_s1": "60", "1_s2": "30", "1_s3": "10", "2_s1": "90", "3_s1": "80", "3_s2": "20" }
   };
 })();
 
@@ -59,7 +53,6 @@ class QuartierLogic {
       closed: false,             // modal closed (prototype: click the node to open it again)
       warning: false,            // "Nicht alle Anschlussraten ergeben 100 %" dialog
       rotated: false,            // rates table: suppliers as rows
-      genOpen: false,            // details of the central supply
       tsMode: "select",          // time series: select | upload | const
       manySuppliers: MODAL_DATA.manySuppliers,  // prototype only: 24 instead of 3 connections
       draft: null,               // open "Lastgang hinzufügen" form: { name, type, demand, series, errors }
@@ -153,15 +146,6 @@ class QuartierLogic {
       };
     });
 
-    const genRaw = MODAL_DATA.generation;
-    const genSum = genRaw.reduce((a, g) => a + g.kwh, 0);
-    const genItems = genRaw.map((g) => {
-      const pct = genSum ? (g.kwh / genSum) * 100 : 0;
-      return { name: g.name, color: g.color, value: self.fmt(g.kwh), pct: pct, pctLabel: (Math.round(pct * 10) / 10).toLocaleString('de-DE') + ' %' };
-    });
-    const assigned = st.profiles.reduce((a, p) => (p.type === 'own' ? a : a + num(p.demand) * num(st.rates[p.id + '_s1']) / 100), 0);
-    const assignedOver = assigned > genSum + 0.5;
-    const assignedLine = 'Davon über Anschlüsse zugewiesen: ' + self.fmt(assigned) + ' kWh (' + (Math.round(assigned / genSum * 1000) / 10).toLocaleString('de-DE') + ' %)' + (assignedOver ? ' · mehr als erzeugt' : '');
     const rot = !!st.rotated;
     const rotRows = suppliers.map((s) => ({
       name: s.name,
@@ -227,17 +211,6 @@ class QuartierLogic {
       rotate: () => self.setState({ rotated: true }),
       unrotate: () => self.setState({ rotated: false }),
       rotRows: rotRows,
-      gen: genItems,
-      genOpen: !!st.genOpen,
-      genOpenStr: st.genOpen ? 'true' : 'false',
-      genRot: st.genOpen ? 90 : 0,
-      genLabel: st.genOpen ? 'Details ausblenden' : 'Details anzeigen',
-      toggleGen: () => self.setState({ genOpen: !self.state.genOpen }),
-      genTotal: self.fmt(genSum),
-      assignedLine: assignedLine,
-      assignedColor: assignedOver ? '#b3261e' : '#5a6b7b',
-      assignedWeight: assignedOver ? 700 : 400,
-      genAria: 'Erzeugung Wärmenetz: ' + genItems.map((g) => g.name + ' ' + g.value + ' kWh (' + g.pctLabel + ')').join(', '),
       tsSelect: (st.tsMode || 'select') === 'select',
       tsUpload: st.tsMode === 'upload',
       tsConst: st.tsMode === 'const',
@@ -300,7 +273,6 @@ var ICON = {
   plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
   help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.5v.7M12 17h.01"></path></svg>',
   upload: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"></path></svg>',
-  chevron: '<svg class="qm-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>',
   check: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>',
   warn: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 17h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>',
   node: '<svg width="42" height="28" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 14l5-5 5 5v8H2zM13 10l5-5 5 5v12H13zM24 14l5-5 5 5v8H24z"></path><path d="M5 17h4M16 13h4M27 17h4"></path></svg>'
@@ -402,19 +374,6 @@ var tplProfiles = function (v) {
       (v.tsSelect ? '<select class="qm-input qm-input--tall" aria-label="Zeitreihe auswählen"><option>Wählen Sie eine Zeitreihe aus</option><option>[Zeitreihe A]</option><option>[Zeitreihe B]</option></select>' : "") +
       (v.tsUpload ? '<label class="qm-drop">' + ICON.upload + '<span>CSV- oder Excel-Datei hierher ziehen oder <b>durchsuchen</b></span><input type="file" accept=".csv,.xlsx" hidden></label>' : "") +
       (v.tsConst ? '<div class="qm-unit-field qm-unit-field--const"><input type="number" min="0" aria-label="Konstanter Wert in kWh" placeholder="0"><span>kWh</span></div>' : "") +
-    '</div>' +
-
-    // central supply: generation of the heating network and how much of it is assigned
-    '<div class="qm-block qm-block--supply">' +
-      '<div class="qm-block__head"><div class="qm-block__title">Zentrale Energieversorgung</div><div class="qm-note">Erzeugung Wärmenetz · ' + esc(v.genTotal) + ' kWh gesamt</div></div>' +
-      '<div class="qm-gen" role="img" aria-label="' + esc(v.genAria) + '">' + map(v.gen, function (g) { return '<div style="width: ' + g.pct + '%; background: ' + g.color + '"></div>'; }) + '</div>' +
-      '<div class="qm-gen-legend">' + map(v.gen, function (g) {
-        return '<div class="qm-gen-legend__item"><span class="qm-swatch" style="background: ' + g.color + '"></span><span>' + esc(g.name) + '</span><span class="qm-muted">' + esc(g.pctLabel) + '</span></div>';
-      }) + '</div>' +
-      '<div class="qm-note' + (v.assignedWeight === 700 ? " qm-note--error" : "") + '">' + esc(v.assignedLine) + '</div>' +
-      '<button type="button" class="qm-link-btn" aria-expanded="' + v.genOpenStr + '"' + bind("click", v.toggleGen, "gen") + '>' + ICON.chevron + esc(v.genLabel) + '</button>' +
-      (v.genOpen ? '<table class="qm-gen-table"><thead><tr><th scope="col">Parameter</th>' + map(v.gen, function (g) { return '<th scope="col">' + esc(g.name) + '</th>'; }) + '</tr></thead>' +
-        '<tbody><tr><th scope="row">Erzeugung gesamt</th>' + map(v.gen, function (g) { return '<td>' + esc(g.value) + ' kWh</td>'; }) + '</tr></tbody></table>' : "") +
     '</div>';
 };
 

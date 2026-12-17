@@ -18,10 +18,10 @@ Open `modal.html` in a browser. No build step, no libraries (only the Lato font)
 
 0. **`MODAL_DATA`** – building groups (name, load profile type, annual demand),
    connections of the node (the edges on the canvas), connection rates per group and
-   connection, generation of the heating network. Two sets of connections (`suppliersFew`,
+   connection. Two sets of connections (`suppliersFew`,
    `suppliersMany`) only for the prototype switch. Replace with data from the backend.
 1. **`QuartierLogic`** – view model: sums per building group (or per column when rotated), open
-   rows, total demand, how much of the heating network's generation is assigned, texts.
+   rows, total demand, texts.
 2. **Templates** – HTML of the prototype bar, the modal and the warning (BEM classes of `modal.scss`).
 3. **Runtime** – state, redraw, events, focus.
 
@@ -34,10 +34,11 @@ without running it. On load, `modal.js` draws it again and keeps it up to date.
   the edges on the canvas) and a red dot while a building group is not at 100 %.
 - **Lastprofile**: read-only table of the building groups. "Lastgang hinzufügen" opens a form below
   it (name, type, demand); submitting adds a row. Rows can't be edited, only removed
-  (trash button). "Eigene Zeitreihe" swaps the demand field for a time series picker. Demand is formatted (250.000) except
-  while the field has focus. Escape closes the form first.
-  Below: time series of the whole node (select / upload / constant value) and the central supply
-  (generation of the heating network, how much of it is assigned, details table).
+  (trash button). "Eigene Zeitreihe" swaps the demand field for a time series picker. Demand is
+  formatted (250.000) except while the field has focus. Escape closes the form first.
+  Below: time series of the whole node (select / upload / constant value).
+- **Generation of the heating network** is a result, so it is not in the modal: see the results
+  page, Komponenten → Wärmebedarf Quartier → "Erzeugung Wärmenetz".
 - **Anschlussraten**: building groups as rows (sticky first column and Σ column, scrolls sideways)
   or connections as rows (sticky header and Σ row). Σ shows ✓ at 100 %, a warning icon otherwise,
   with a light tint (under / over 100 %).
