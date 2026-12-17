@@ -41,7 +41,8 @@ without running it. On load, `modal.js` draws it again and keeps it up to date.
   page, Komponenten → Wärmebedarf Quartier → "Erzeugung Wärmenetz".
 - **Anschlussraten**: building groups as rows (sticky first column and Σ column, scrolls sideways)
   or connections as rows (sticky header and Σ row). Σ shows ✓ at 100 %, a warning icon otherwise,
-  with a light tint (under / over 100 %).
+  with a light tint (under / over 100 %). A connection whose heat bus combines several producers
+  shows their number below its name ("3 Erzeuger", names on hover; placeholder data: `producers`).
 - **Close, Cancel, Save** ask first while a group is not at 100 % ("Trotzdem schließen" /
   "Zu den Anschlussraten"). Escape does the same. "Modal öffnen" shows the red dot while rates
   are incomplete and reopens the modal on the rates tab (in the app: the node on the canvas).

@@ -573,6 +573,29 @@ select.qm-input {
   border-left: 1px solid #dbe3ea;
 }
 
+.qm-table__first--supplier {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.qm-table__first--supplier span {
+  max-width: 100%;
+}
+
+.qm-table__name,
+.qm-table__sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qm-table__sub {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .qm-table .qm-table__row--head .qm-table__first,
 .qm-table .qm-table__row--head .qm-table__cell,
 .qm-table .qm-table__row--head .qm-table__sum {
@@ -588,7 +611,12 @@ select.qm-input {
   text-align: right;
 }
 
+.qm-table .qm-table__row--head .qm-table__first {
+  align-items: flex-start;
+}
+
 .qm-table .qm-table__row--head .qm-table__sum {
+  justify-content: flex-start;
   background: #143a4e;
 }
 

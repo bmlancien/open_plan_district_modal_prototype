@@ -624,6 +624,30 @@ select.qm-input {
     border-left: 1px solid $qm-border;
   }
 
+  // connection: name, and "3 Erzeuger" below it
+  &__first--supplier {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+
+    span {
+      max-width: 100%;
+    }
+  }
+
+  &__name,
+  &__sub {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__sub {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+
   // header row (three classes, so it wins over the --rotated rules below)
   & &__row--head &__first,
   & &__row--head &__cell,
@@ -640,7 +664,13 @@ select.qm-input {
     text-align: right;
   }
 
+  // names on one line, also when a connection has a second line
+  & &__row--head &__first {
+    align-items: flex-start;
+  }
+
   & &__row--head &__sum {
+    justify-content: flex-start;
     background: $qm-primary-dark;
   }
 

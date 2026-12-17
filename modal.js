@@ -16,7 +16,8 @@ var MODAL_DATA = (function () {
   // Connections of the node = edges drawn to it on the canvas (read-only here).
   // Two sets for the prototype: 3 connections, and 24 to show the table with many connections
   // (sticky columns, sideways scrolling). Switch between them in the bar above the modal.
-  var few = [{ id: "s1", name: "Wärmenetz" }, { id: "s2", name: "Luft-Wärmepumpe" }, { id: "s3", name: "Gaskessel" }];
+  // producers: only for a heat bus that combines several producers; shown as "3 Erzeuger" below its name
+  var few = [{ id: "s1", name: "Wärmenetz", producers: ["Fluss-Wärmepumpe", "Biomasse-BHKW", "Industrielle Abwärme"] }, { id: "s2", name: "Luft-Wärmepumpe" }, { id: "s3", name: "Gaskessel" }];
   var many = few.slice();
   for (var i = 1; i <= 21; i += 1) {
     many.push({ id: "x" + i, name: (i % 2 ? "Luft-WP Geb. " : "Solarth. Geb. ") + String(i).padStart(2, "0") });
@@ -148,7 +149,7 @@ class QuartierLogic {
 
     const rot = !!st.rotated;
     const rotRows = suppliers.map((s) => ({
-      name: s.name,
+      name: s.name, producers: s.producers,
       cells: st.profiles.map((p) => {
         const key = p.id + '_' + s.id;
         return {
@@ -377,6 +378,15 @@ var tplProfiles = function (v) {
     '</div>';
 };
 
+// name of a connection; "3 Erzeuger" below it if its heat bus combines several producers
+var tplSupplier = function (s) {
+  var n = (s.producers || []).length;
+  return '<span class="qm-table__name">' + esc(s.name) + '</span>' + (n > 1 ? '<span class="qm-table__sub">' + n + ' Erzeuger</span>' : "");
+};
+var supplierTitle = function (s) {
+  return esc(s.name + ((s.producers || []).length > 1 ? ": " + s.producers.join(", ") : ""));
+};
+
 var tplRates = function (v) {
   var head = '<div class="qm-rates__intro"><div class="qm-rates__text">Wie viel Prozent ihres Wärmebedarfs bezieht jede Gebäudegruppe über welchen Anschluss? ' + esc(v.rotRule) + '</div>' +
     '<div class="qm-segmented">' +
@@ -388,7 +398,7 @@ var tplRates = function (v) {
     // building groups as rows; sticky first column and sticky Σ column, scrolls sideways
     return head + '<div class="qm-table"><div class="qm-table__inner">' +
       '<div class="qm-table__row qm-table__row--head"><div class="qm-table__first">Gebäude</div>' +
-        map(v.suppliers, function (s) { return '<div class="qm-table__cell" title="' + esc(s.name) + '">' + esc(s.name) + '</div>'; }) +
+        map(v.suppliers, function (s) { return '<div class="qm-table__cell" title="' + supplierTitle(s) + '">' + tplSupplier(s) + '</div>'; }) +
         '<div class="qm-table__sum">Σ</div></div>' +
       map(v.rateRows, function (r, ri) {
         var stt = sumState(r);
@@ -403,7 +413,7 @@ var tplRates = function (v) {
     '<div class="qm-table__row qm-table__row--head qm-table__row--sticky-top"><div class="qm-table__first">Anschluss</div>' +
       map(v.rateRows, function (g) { return '<div class="qm-table__cell">' + esc(g.name) + '</div>'; }) + '</div>' +
     map(v.rotRows, function (s, si) {
-      return '<div class="qm-table__row"><div class="qm-table__first"><span>' + esc(s.name) + '</span></div>' +
+      return '<div class="qm-table__row"><div class="qm-table__first qm-table__first--supplier" title="' + supplierTitle(s) + '">' + tplSupplier(s) + '</div>' +
         map(s.cells, function (c, ci) { return '<div class="qm-table__cell">' + tplRate(c, "rot-" + si + "-" + ci) + '</div>'; }) + '</div>';
     }) +
     '<div class="qm-table__row qm-table__row--foot"><div class="qm-table__first">Σ</div>' +
