@@ -16,8 +16,8 @@ Open `modal.html` in a browser. No build step, no libraries (only the Lato font)
 
 ## modal.js
 
-0. **`MODAL_DATA`** – building groups (name, load profile type, annual demand, construction
-   year), connections of the node (the edges on the canvas), connection rates per group and
+0. **`MODAL_DATA`** – building groups (name, load profile type, annual demand),
+   connections of the node (the edges on the canvas), connection rates per group and
    connection, generation of the heating network. Two sets of connections (`suppliersFew`,
    `suppliersMany`) only for the prototype switch. Replace with data from the backend.
 1. **`QuartierLogic`** – view model: sums per building group (or per column when rotated), open
@@ -32,8 +32,10 @@ without running it. On load, `modal.js` draws it again and keeps it up to date.
 
 - **Tabs** Lastprofile / Anschlussraten. The tab shows the number of connections (read-only, from
   the edges on the canvas) and a red dot while a building group is not at 100 %.
-- **Lastprofile**: edit, add, remove building groups. "Eigene Zeitreihe" swaps the demand field for
-  a time series picker. Demand is formatted (250.000) except while the field has focus.
+- **Lastprofile**: read-only table of the building groups. "Lastgang hinzufügen" opens a form below
+  it (name, type, demand); submitting adds a row. Rows can't be edited, only removed
+  (trash button). "Eigene Zeitreihe" swaps the demand field for a time series picker. Demand is formatted (250.000) except
+  while the field has focus. Escape closes the form first.
   Below: time series of the whole node (select / upload / constant value) and the central supply
   (generation of the heating network, how much of it is assigned, details table).
 - **Anschlussraten**: building groups as rows (sticky first column and Σ column, scrolls sideways)
@@ -47,7 +49,7 @@ without running it. On load, `modal.js` draws it again and keeps it up to date.
 
 ## Good to know
 
-- The % and year fields are `type="text"` with `inputmode`, so the caret survives a redraw (number
+- The % fields are `type="text"` with `inputmode`, so the caret survives a redraw (number
   inputs can't keep it). Validate the values on save.
 - The backdrop starts at `--qm-top` (here 56 px, below the prototype bar). In the app set it to the
   height of the step bar, or 0.

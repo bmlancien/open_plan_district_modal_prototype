@@ -24,11 +24,11 @@ var MODAL_DATA = (function () {
   return {
     startTab: "rates",
     // Building groups (load profiles). type: efh | mfh | schule | gewerbe | own (own = uploaded time series)
-    // demand: kWh/a as typed (string), year: construction year
+    // demand: kWh/a (string of digits); series: name of the time series, only for type "own"
     profiles: [
-      { id: 1, name: "Wohnen", type: "efh", demand: "250000", year: "1980" },
-      { id: 2, name: "Bildung", type: "schule", demand: "500000", year: "1960" },
-      { id: 3, name: "Gewerbehof", type: "gewerbe", demand: "350000", year: "1970" }
+      { id: 1, name: "Wohnen", type: "efh", demand: "250000" },
+      { id: 2, name: "Bildung", type: "schule", demand: "500000" },
+      { id: 3, name: "Gewerbehof", type: "gewerbe", demand: "350000" }
     ],
     suppliersFew: few,
     suppliersMany: many,
@@ -62,7 +62,7 @@ class QuartierLogic {
       genOpen: false,            // details of the central supply
       tsMode: "select",          // time series: select | upload | const
       manySuppliers: MODAL_DATA.manySuppliers,  // prototype only: 24 instead of 3 connections
-      editingDemand: null,       // profile whose demand field has focus (shown unformatted)
+      draft: null,               // open "Lastgang hinzufügen" form: { name, type, demand, series, errors }
       profiles: MODAL_DATA.profiles.map(function (p) { return Object.assign({}, p); }),
       rates: Object.assign({}, MODAL_DATA.rates)
     };
@@ -74,8 +74,44 @@ class QuartierLogic {
 
   fmt(n) { return Math.round(n).toLocaleString('de-DE'); }
 
-  updateProfile(id, patch) {
-    this.setState({ profiles: this.state.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+  openDraft() {
+    this.focusKey = 'draft-name';
+    this.setState({ draft: { name: '', type: 'efh', demand: '', series: '', errors: {} } });
+  }
+
+  closeDraft() {
+    this.focusKey = 'add-profile';
+    this.setState({ draft: null });
+  }
+
+  // removes a row; the focus moves to the next row's button, or below the table after the last one
+  removeProfile(id) {
+    const index = this.state.profiles.findIndex((p) => p.id === id);
+    const profiles = this.state.profiles.filter((p) => p.id !== id);
+    this.focusKey = index < profiles.length ? 'p' + index + '-remove' : (this.state.draft ? 'draft-name' : 'add-profile');
+    this.setState({ profiles: profiles });
+  }
+
+  // adds the form's values as a new row, or shows what is missing
+  submitDraft() {
+    const d = this.state.draft;
+    const own = d.type === 'own';
+    const errors = {};
+    if (!d.name.trim()) { errors.name = 'Bitte einen Namen angeben.'; }
+    if (!own && !(parseFloat(d.demand) > 0)) { errors.demand = 'Bitte einen Wert größer als 0 angeben.'; }
+    if (own && !d.series) { errors.series = 'Bitte eine Zeitreihe wählen.'; }
+    const first = Object.keys(errors)[0];
+    if (first) {
+      this.focusKey = 'draft-' + first;
+      this.setState({ draft: { ...d, errors: errors } });
+      return;
+    }
+    this.nextId += 1;
+    this.focusKey = 'add-profile';
+    this.setState({
+      draft: null,
+      profiles: this.state.profiles.concat([{ id: this.nextId, name: d.name.trim(), type: d.type, demand: own ? '' : d.demand, series: own ? d.series : '' }])
+    });
   }
 
   renderVals() {
@@ -143,17 +179,29 @@ class QuartierLogic {
     const profiles = st.profiles.map((p) => {
       if (p.type === 'own') { totalKnown = false; } else { total += num(p.demand); }
       return {
-        name: p.name, type: p.type, demand: p.demand, year: p.year,
-        demandShown: st.editingDemand === p.id ? p.demand : (p.demand === '' ? '' : self.fmt(num(p.demand))),
-        focusDemand: () => self.setState({ editingDemand: p.id }),
-        isOwn: p.type === 'own', isStandard: p.type !== 'own',
-        setName: (e) => self.updateProfile(p.id, { name: e.target.value }),
-        setType: (e) => self.updateProfile(p.id, { type: e.target.value }),
-        setDemand: (e) => self.updateProfile(p.id, { demand: e.target.value.replace(/[^\d]/g, '') }),
-        setYear: (e) => self.updateProfile(p.id, { year: e.target.value }),
-        remove: () => self.setState({ profiles: self.state.profiles.filter((x) => x.id !== p.id) })
+        name: p.name,
+        typeLabel: self.typeLabel(p.type),
+        demandLabel: p.type === 'own' ? (p.series || '–') : (num(p.demand) ? self.fmt(num(p.demand)) + ' kWh/a' : '–'),
+        remove: () => self.removeProfile(p.id)
       };
     });
+
+    // Form "Lastgang hinzufügen". Typing only stores the value (no redraw); the demand is shown
+    // formatted except while its field has focus.
+    const d = st.draft;
+    const draft = d && {
+      name: d.name, type: d.type, series: d.series, errors: d.errors,
+      isOwn: d.type === 'own',
+      demandShown: d.demand ? self.fmt(num(d.demand)) : '',
+      setName: (e) => { d.name = e.target.value; },
+      setType: (e) => self.setState({ draft: { ...d, type: e.target.value, errors: {} } }),
+      setDemand: (e) => { d.demand = e.target.value.replace(/[^\d]/g, ''); },
+      focusDemand: (e) => { e.target.value = d.demand; },
+      blurDemand: (e) => { e.target.value = d.demand ? self.fmt(num(d.demand)) : ''; },
+      setSeries: (e) => { d.series = e.target.value; },
+      submit: (e) => { e.preventDefault(); self.submitDraft(); },
+      cancel: () => self.closeDraft()
+    };
 
     const n = st.profiles.length;
     const summary = n + (n === 1 ? ' Gebäudegruppe' : ' Gebäudegruppen') + ' · ' + (totalKnown ? self.fmt(total) + ' kWh/a gesamt' : 'Gesamtbedarf inkl. eigener Zeitreihen');
@@ -167,6 +215,7 @@ class QuartierLogic {
       showProfiles: () => self.setState({ tab: 'profiles' }),
       showRates: () => self.setState({ tab: 'rates' }),
       profiles: profiles,
+      draft: draft,
       suppliers: suppliers,
       supplierCount: suppliers.length,
       manyHint: suppliers.length > 6 && !rot,
@@ -188,7 +237,6 @@ class QuartierLogic {
       assignedLine: assignedLine,
       assignedColor: assignedOver ? '#b3261e' : '#5a6b7b',
       assignedWeight: assignedOver ? 700 : 400,
-      blurDemand: () => self.setState({ editingDemand: null }),
       genAria: 'Erzeugung Wärmenetz: ' + genItems.map((g) => g.name + ' ' + g.value + ' kWh (' + g.pctLabel + ')').join(', '),
       tsSelect: (st.tsMode || 'select') === 'select',
       tsUpload: st.tsMode === 'upload',
@@ -212,7 +260,7 @@ class QuartierLogic {
       summary: summary,
       open: !st.closed, closed: st.closed,
       warning: st.warning && !st.closed,
-      addProfile: () => { self.nextId += 1; self.setState({ profiles: self.state.profiles.concat([{ id: self.nextId, name: 'Neue Gruppe', type: 'efh', demand: '', year: '' }]) }); },
+      addProfile: () => self.openDraft(),
       fillRest: () => {
         const r = { ...self.state.rates };
         self.state.profiles.forEach((p) => {
@@ -294,26 +342,54 @@ var tplSum = function (r) {
 // state of a row/column sum: ok (100 %), under, over
 var sumState = function (r) { return r.ok ? "ok" : (r.sum > 100.001 ? "over" : "under"); };
 
+var SERIES = ["[Zeitreihe A]", "[Zeitreihe B]"];
+
+// one labelled field of the form, with its error message; control(attrs) returns the input
+var tplDraftField = function (label, name, error, control) {
+  var id = "qm-draft-" + name;
+  return '<div class="qm-field"><label for="' + id + '">' + label + '</label>' +
+    control(' id="' + id + '"' + (error ? ' aria-invalid="true" aria-describedby="' + id + '-error"' : "")) +
+    (error ? '<div class="qm-note qm-note--error" id="' + id + '-error">' + esc(error) + '</div>' : "") + '</div>';
+};
+
+// form opened by "Lastgang hinzufügen"; submitting it adds a row to the table
+var tplDraft = function (d) {
+  return '<form class="qm-draft" novalidate aria-label="Lastgang hinzufügen"' + bind("submit", d.submit) + '>' +
+    '<div class="qm-draft__fields">' +
+      tplDraftField("Name", "name", d.errors.name, function (attrs) {
+        return '<input class="qm-input" type="text" autocomplete="off"' + attrs + ' value="' + esc(d.name) + '"' + bind("input", d.setName, "draft-name") + '>';
+      }) +
+      tplDraftField("Lastgangtyp", "type", "", function (attrs) {
+        return '<select class="qm-input"' + attrs + bind("change", d.setType, "draft-type") + '>' +
+          map(TYPES, function (t) { return '<option value="' + t[0] + '"' + (t[0] === d.type ? " selected" : "") + '>' + t[1] + '</option>'; }) + '</select>';
+      }) +
+      (d.isOwn
+        ? tplDraftField("Zeitreihe", "series", d.errors.series, function (attrs) {
+            return '<select class="qm-input"' + attrs + bind("change", d.setSeries, "draft-series") + '><option value="">Zeitreihe wählen…</option>' +
+              map(SERIES, function (s) { return '<option' + (s === d.series ? " selected" : "") + '>' + esc(s) + '</option>'; }) + '</select>';
+          })
+        : tplDraftField("Jährlicher Wärmebedarf", "demand", d.errors.demand, function (attrs) {
+            return '<div class="qm-unit-field"><input type="text" inputmode="numeric" autocomplete="off"' + attrs + ' value="' + esc(d.demandShown) + '"' +
+              bind("input", d.setDemand, "draft-demand") + bind("focus", d.focusDemand) + bind("blur", d.blurDemand) + '><span>kWh/a</span></div>';
+          })) +
+    '</div>' +
+    '<div class="qm-draft__actions">' +
+      '<button type="button" class="qm-btn"' + bind("click", d.cancel, "draft-cancel") + '>Abbrechen</button>' +
+      '<button type="submit" class="qm-btn qm-btn--primary" data-k="draft-submit">Hinzufügen</button>' +
+    '</div></form>';
+};
+
 var tplProfiles = function (v) {
-  var rows = map(v.profiles, function (p, i) {
-    var k = "p" + i + "-";
-    return '<div class="qm-profiles__row">' +
-      '<input class="qm-input" type="text" aria-label="Name" value="' + esc(p.name) + '"' + bind("input", p.setName, k + "name") + '>' +
-      '<select class="qm-input" aria-label="Lastgangtyp von ' + esc(p.name) + '"' + bind("change", p.setType, k + "type") + '>' +
-        map(TYPES, function (t) { return '<option value="' + t[0] + '"' + (t[0] === p.type ? " selected" : "") + '>' + t[1] + '</option>'; }) +
-      '</select>' +
-      (p.isStandard
-        ? '<div class="qm-unit-field"><input type="text" inputmode="numeric" aria-label="Jährlicher Wärmebedarf von ' + esc(p.name) + '" value="' + esc(p.demandShown) + '"' +
-            bind("input", p.setDemand, k + "demand") + bind("focus", p.focusDemand) + bind("blur", v.blurDemand) + '><span>kWh/a</span></div>'
-        : '<select class="qm-input" aria-label="Zeitreihe für ' + esc(p.name) + '"' + bind("change", function () {}, k + "series") + '><option>Zeitreihe wählen…</option><option>[Zeitreihe A]</option><option>[Zeitreihe B]</option><option>+ Neue hochladen</option></select>') +
-      '<input class="qm-input" type="text" inputmode="numeric" maxlength="4" aria-label="Baujahr von ' + esc(p.name) + '" value="' + esc(p.year) + '"' + bind("input", p.setYear, k + "year") + '>' +
-      '<button type="button" class="qm-icon-btn" aria-label="' + esc(p.name) + ' entfernen"' + bind("click", p.remove, k + "remove") + '>' + ICON.trash + '</button>' +
-    '</div>';
-  });
+  // read-only overview; rows are added through the form and can only be removed here
   return '<div class="qm-profiles">' +
-      '<div class="qm-profiles__row qm-profiles__row--head"><div>Name</div><div>Lastgangtyp</div><div>Jährlicher Wärmebedarf</div><div>Baujahr</div><div></div></div>' +
-      rows +
-      '<button type="button" class="qm-profiles__add"' + bind("click", v.addProfile, "add-profile") + '>' + ICON.plus + 'Lastgang hinzufügen</button>' +
+      '<table class="qm-profiles__table"><thead><tr><th scope="col">Name</th><th scope="col">Lastgangtyp</th><th scope="col">Jährlicher Wärmebedarf</th><td></td></tr></thead><tbody>' +
+      (v.profiles.length ? map(v.profiles, function (p, i) {
+        return '<tr><th scope="row">' + esc(p.name) + '</th><td>' + esc(p.typeLabel) + '</td><td>' + esc(p.demandLabel) + '</td>' +
+          '<td><button type="button" class="qm-icon-btn" aria-label="' + esc(p.name) + ' entfernen"' + bind("click", p.remove, "p" + i + "-remove") + '>' + ICON.trash + '</button></td></tr>';
+      }) : '<tr><td class="qm-profiles__empty" colspan="4">Noch keine Lastgänge hinzugefügt.</td></tr>') +
+      '</tbody></table>' +
+      (v.draft ? tplDraft(v.draft)
+        : '<button type="button" class="qm-profiles__add"' + bind("click", v.addProfile, "add-profile") + '>' + ICON.plus + 'Lastgang hinzufügen</button>') +
     '</div>' +
 
     // time series of the whole node (replaces the profiles above)
@@ -450,9 +526,11 @@ if (typeof document !== "undefined") {
     var render = function () {
       // keep focus and caret on the same control
       var active = document.activeElement;
-      var key = active && active.getAttribute && active.getAttribute("data-k");
+      var moveTo = logic.focusKey;   // control to focus next (form opened, closed or incomplete)
+      logic.focusKey = null;
+      var key = moveTo || (active && active.getAttribute && active.getAttribute("data-k"));
       var caret = null;
-      try { caret = active && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch (err) { caret = null; }
+      try { caret = !moveTo && active && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null; } catch (err) { caret = null; }
       var scroll = el.modal.querySelector(".qm-modal__body");
       var scrollPos = scroll ? [scroll.scrollTop, (scroll.querySelector(".qm-table") || {}).scrollLeft || 0] : null;
       var wasWarning = !!logic._lastWarning;
@@ -474,7 +552,7 @@ if (typeof document !== "undefined") {
       } else if (key) {
         var target = root.querySelector('[data-k="' + key + '"]');
         if (target) {
-          target.focus({ preventScroll: true });
+          target.focus({ preventScroll: !moveTo });
           if (caret) { try { target.setSelectionRange(caret[0], caret[1]); } catch (err) { /* number inputs */ } }
         } else if (key === "close" || key === "cancel" || key === "save" || key === "force-close") {
           var opener = el.node.querySelector('[data-k="node"]');      // modal closed: back to the opener
@@ -482,35 +560,27 @@ if (typeof document !== "undefined") {
         }
       }
     };
-    // focus/blur handlers redraw on the next tick, so the browser can first move the focus
-    var later = null;
     logic.setState = function (patch) {
       Object.assign(logic.state, patch);
-      if (logic._deferred) {
-        clearTimeout(later);
-        later = setTimeout(render, 0);
-      } else {
-        render();
-      }
+      render();
     };
-    var call = function (attr, e, deferred) {
+    var call = function (attr, e) {
       var t = e.target.closest && e.target.closest("[" + attr + "]");
       if (!t) { return; }
-      logic._deferred = deferred;
       handlers[Number(t.getAttribute(attr))](e);
-      logic._deferred = false;
     };
-    root.addEventListener("click", function (e) { call("data-click", e, false); });
-    root.addEventListener("input", function (e) { call("data-input", e, false); });
-    root.addEventListener("change", function (e) { call("data-change", e, false); });
-    root.addEventListener("focusin", function (e) { call("data-focus", e, true); });
-    // ignore the blur of a field that a redraw just removed (its replacement gets the focus)
-    root.addEventListener("focusout", function (e) { if (e.target.isConnected) { call("data-blur", e, true); } });
-    // Escape: closes the warning, otherwise asks to close the modal
+    root.addEventListener("click", function (e) { call("data-click", e); });
+    root.addEventListener("input", function (e) { call("data-input", e); });
+    root.addEventListener("change", function (e) { call("data-change", e); });
+    root.addEventListener("submit", function (e) { call("data-submit", e); });
+    root.addEventListener("focusin", function (e) { call("data-focus", e); });
+    // ignore the blur of a field that a redraw just removed (its handler is gone)
+    root.addEventListener("focusout", function (e) { if (e.target.isConnected) { call("data-blur", e); } });
+    // Escape: closes the warning, then the form, otherwise asks to close the modal
     root.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") { return; }
       var v = logic.renderVals();
-      if (v.warning) { v.goFix(); } else if (v.open) { v.requestClose(); }
+      if (v.warning) { v.goFix(); } else if (v.open && v.draft && v.tabProfiles) { v.draft.cancel(); } else if (v.open) { v.requestClose(); }
     });
     render();
     var first = el.modal.querySelector(".qm-tabs__tab[aria-selected=\"true\"]");

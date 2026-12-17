@@ -390,22 +390,45 @@ select.qm-input {
   border-radius: 8px;
   overflow: hidden;
 
-  &__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 210px 200px 110px 44px;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 12px;
-    border-top: 1px solid $qm-line;
+  // read-only overview, rows can only be removed
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 14px;
 
-    &--head {
+    th,
+    td {
+      padding: 14px 12px;
+      border-top: 1px solid $qm-line;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    // demand
+    th:nth-child(3),
+    td:nth-child(3) {
+      text-align: right;
+    }
+
+    // remove button
+    td:nth-child(4) {
+      width: 44px;
+      padding: 4px 12px 4px 0;
+    }
+
+    thead th,
+    thead td {
       padding: 10px 12px;
       border-top: 0;
       background: $qm-primary;
       color: $qm-white;
-      font-size: 14px;
-      font-weight: 700;
     }
+  }
+
+  & &__empty {
+    color: $qm-muted;
+    text-align: center;
   }
 
   &__add {
@@ -421,6 +444,41 @@ select.qm-input {
     font-size: 14px;
     font-weight: 700;
     cursor: pointer;
+  }
+}
+
+// form "Lastgang hinzufügen", in place of the button below the table
+.qm-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 12px;
+  border-top: 1px solid $qm-border;
+  background: $qm-bg-soft;
+
+  &__fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .qm-unit-field {
+    background: $qm-white;
+  }
+
+  [aria-invalid="true"] {
+    border-color: $qm-over;
+  }
+
+  .qm-unit-field:has([aria-invalid="true"]) {
+    border-color: $qm-over;
   }
 }
 
